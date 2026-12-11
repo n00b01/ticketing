@@ -23,7 +23,7 @@ async function TicketEvents() {
       ) : (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => (
-            <article key={event.id} className="overflow-hidden rounded-2xl border border-white/10 bg-zinc-900">
+            <article key={event.id} className="group overflow-hidden rounded-3xl border border-white/10 bg-zinc-900 transition duration-300 hover:-translate-y-1 hover:border-[#d8b66a]/50 hover:shadow-[0_24px_60px_rgb(216_182_106_/_12%)]">
               {event.image_url && <img src={event.image_url} alt="" className="h-48 w-full object-cover" />}
               <div className="p-5">
                 <h2 className="text-xl font-semibold">{event.title}</h2>
@@ -32,7 +32,7 @@ async function TicketEvents() {
                   {event.venue ? ` · ${event.venue}` : ""}
                 </p>
                 <p className="mt-4 text-zinc-300">KES {Number(event.ticket_price).toLocaleString()} per ticket</p>
-                <Link href={`/events/${event.id}`} className="mt-5 inline-flex w-full justify-center rounded-lg bg-[#d8b66a] px-4 py-3 font-semibold text-zinc-950 hover:bg-[#e8ce8e]">
+                <Link href={`/events/${event.id}`} className="mt-5 inline-flex w-full justify-center rounded-xl bg-[#d8b66a] px-4 py-3 font-semibold text-zinc-950 transition hover:bg-[#e8ce8e]">
                   Choose tickets
                 </Link>
               </div>

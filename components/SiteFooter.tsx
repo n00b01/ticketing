@@ -11,9 +11,9 @@ export default function SiteFooter() {
           <p className="mt-1 text-xs uppercase tracking-[0.16em] text-purple-200/70">{SITE.slogan}</p>
         </div>
         <div className="space-y-2">
+          <p className="font-semibold text-[#e1c477]">Contact us</p>
           <Link href="/events" className="block hover:text-white">Events</Link>
-          <Link href="/login" className="block hover:text-white">Organizer sign in</Link>
-          {SITE.email && <a href={`mailto:${SITE.email}`} className="block hover:text-white">{SITE.email}</a>}
+          {SITE.email && <a href={`mailto:${SITE.email}`} className="block transition-colors hover:text-[#f0d58f]">Email {SITE.email}</a>}
         </div>
       </div>
       <p className="border-t border-zinc-800 py-4 text-center text-xs text-zinc-500">

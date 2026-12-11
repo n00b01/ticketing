@@ -17,15 +17,16 @@ export default function SiteHeader() {
           <span>{SITE.name}</span>
         </Link>
         <details className="relative sm:hidden">
-          <summary className="flex cursor-pointer list-none items-center rounded-lg border border-white/15 px-3 py-2 text-sm text-zinc-200 focus-visible:outline-[#d8b66a]">
-            Menu
+          <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl border border-[#d8b66a]/70 bg-[#d8b66a] px-3 py-2 text-sm font-semibold text-zinc-950 shadow-[0_8px_24px_rgb(216_182_106_/_18%)] transition hover:bg-[#e8ce8e] focus-visible:outline-[#d8b66a]">
+            <span aria-hidden="true" className="text-base leading-none">+</span>
+            Explore
           </summary>
-          <nav aria-label="Main navigation" className="absolute right-0 top-full mt-2 flex min-w-52 flex-col gap-1 rounded-xl border border-white/10 bg-[#111014] p-2 text-sm text-zinc-200 shadow-2xl">
-            <Link href="/events" className="rounded-lg px-3 py-2 hover:bg-white/5">Events</Link>
-            <Link href="/tickets" className="rounded-lg px-3 py-2 hover:bg-white/5">Tickets</Link>
-            <Link href="/vote" className="rounded-lg px-3 py-2 hover:bg-white/5">Voting</Link>
-            <Link href="/my-tickets" className="rounded-lg px-3 py-2 hover:bg-white/5">My Tickets</Link>
-            <Link href="/login" className="rounded-lg px-3 py-2 hover:bg-white/5">Organizer sign in</Link>
+          <nav aria-label="Main navigation" className="absolute right-0 top-full mt-2 flex min-w-56 flex-col gap-1 rounded-2xl border border-[#d8b66a]/35 bg-[#151217] p-2 text-sm text-zinc-200 shadow-2xl shadow-black/50">
+            {links.map((link) => (
+              <Link key={link.href} href={link.href} className="rounded-xl px-3 py-3 transition hover:bg-[#d8b66a]/15 hover:text-[#f0d58f]">
+                {link.label}
+              </Link>
+            ))}
           </nav>
         </details>
         <nav aria-label="Main navigation" className="hidden items-center gap-3 text-sm text-zinc-300 sm:flex sm:gap-6">
@@ -34,10 +35,10 @@ export default function SiteHeader() {
               {l.label}
             </Link>
           ))}
-          <Link href="/login" className="shrink-0 rounded-lg bg-[#d8b66a] px-2.5 py-2 font-semibold text-zinc-950 transition hover:bg-[#e8ce8e] sm:px-4">
-            Organizer
-          </Link>
         </nav>
+        <Link href="/login" className="shrink-0 rounded-xl bg-[#d8b66a] px-3 py-2 text-sm font-semibold text-zinc-950 shadow-[0_8px_24px_rgb(216_182_106_/_18%)] transition hover:-translate-y-0.5 hover:bg-[#e8ce8e] sm:px-4">
+          Organizer
+        </Link>
       </div>
     </header>
   );

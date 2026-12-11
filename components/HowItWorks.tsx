@@ -22,8 +22,8 @@ export default function HowItWorks() {
       <h2 className="text-3xl font-bold">How it works</h2>
       <div className="mt-8 grid gap-6 sm:grid-cols-3">
         {steps.map((s) => (
-          <div key={s.n} className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#d8b66a] font-semibold text-zinc-950">
+          <div key={s.n} className="rounded-3xl border border-[#d8b66a]/20 bg-zinc-900/90 p-6 shadow-[0_16px_40px_rgb(0_0_0_/_14%)] transition duration-300 hover:-translate-y-1 hover:border-[#d8b66a]/60 hover:bg-[#211c16]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#d8b66a] font-semibold text-zinc-950 shadow-[0_8px_20px_rgb(216_182_106_/_22%)]">
               {s.n}
             </span>
             <h3 className="mt-4 text-lg font-semibold">{s.title}</h3>

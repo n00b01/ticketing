@@ -27,12 +27,6 @@ export default function Hero() {
           >
             Discover events
           </Link>
-          <Link
-            href="/login"
-            className="rounded-lg border border-white/20 px-6 py-3 font-medium text-white transition hover:border-[#d8b66a]/70 hover:text-[#e8ce8e]"
-          >
-            Organizer sign in
-          </Link>
         </div>
 
         <ul className="mt-10 flex flex-wrap gap-3 text-sm text-zinc-300">

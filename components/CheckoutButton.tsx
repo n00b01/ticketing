@@ -402,7 +402,7 @@ export default function CheckoutButton(p: Props) {
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-zinc-900 p-6 text-white">
+          <div className="w-full max-w-md rounded-3xl border border-[#d8b66a]/20 bg-zinc-900 p-6 text-white shadow-2xl shadow-black/40">
             {step === "form" && (
               <>
                 <h3 className="text-xl font-semibold">
