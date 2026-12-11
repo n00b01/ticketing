@@ -229,7 +229,11 @@ export default function CheckoutButton(p: Props) {
         if (!statusResponse.ok) throw new Error("Payment status is temporarily unavailable");
 
         if (status.status === "failed") {
-          setError("Payment failed or was cancelled. No tickets were issued.");
+          setError(
+            status.failureReason
+              ? `${status.failureReason}. No tickets were issued.`
+              : "Payment failed or was cancelled. No tickets were issued."
+          );
           setPendingTransactionId(null);
           setRecoveryCode(null);
           setTickets([]);

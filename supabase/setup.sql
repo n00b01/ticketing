@@ -55,6 +55,7 @@ create table if not exists public.transactions (
   amount integer not null check (amount > 0),
   phone text not null check (phone ~ '^254[17][0-9]{8}$'),
   status text not null default 'pending' check (status in ('pending', 'completed', 'failed')),
+  failure_reason text,
   provider_ref text,
   mpesa_receipt text,
   created_at timestamptz not null default now(),

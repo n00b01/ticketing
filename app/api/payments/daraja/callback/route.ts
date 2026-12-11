@@ -34,6 +34,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid callback" }, { status: 400 });
   }
 
+  console.info("Received Daraja STK callback", {
+    checkoutRequestId,
+    merchantRequestId,
+    resultCode: Number(stk.ResultCode),
+    resultDescription: stk.ResultDesc ?? "No description",
+  });
+
   const { data: tx, error: lookupError } = await supabaseAdmin
     .from("transactions")
     .select("id, event_id, type, quantity, amount, phone, contestant_id, status, provider_ref")
@@ -65,7 +72,10 @@ export async function POST(req: Request) {
     if (darajaStatus !== "failed") return callbackAck();
     const { error } = await supabaseAdmin
       .from("transactions")
-      .update({ status: "failed" })
+      .update({
+        status: "failed",
+        failure_reason: `Daraja ${Number(stk.ResultCode)}: ${stk.ResultDesc ?? "Payment was declined or cancelled"}`,
+      })
       .eq("id", tx.id)
       .eq("status", "pending");
     if (error) {
