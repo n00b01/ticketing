@@ -15,9 +15,9 @@ async function AdminWorkspaceLayout({ children }: { children: React.ReactNode })
     ? adminLinks
     : [
       { href: "/organizer", label: "Dashboard" },
-      { href: "/admin/events", label: "My events" },
-      { href: "/admin/contestants", label: "My contestants" },
-      { href: "/admin/payments", label: "My payments" },
+      { href: "/admin/events", label: "All events" },
+      { href: "/admin/contestants", label: "All contestants" },
+      { href: "/admin/payments", label: "All payments" },
     ];
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">

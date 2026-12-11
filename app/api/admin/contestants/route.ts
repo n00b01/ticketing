@@ -96,7 +96,7 @@ async function removeStoredContestantPhoto(publicUrl: string, client: typeof sup
 export async function POST(req: Request) {
   const context = await getWorkspaceContext();
   if (!context) return fail("Not allowed", 401);
-  const client = context.role === "admin" ? supabaseAdmin : context.supabase;
+  const client = supabaseAdmin;
   const form = await req.formData().catch(() => null);
   if (!form) return fail("Invalid request");
 
@@ -115,16 +115,6 @@ export async function POST(req: Request) {
       .maybeSingle();
     if (error) return fail("Could not load contestant. Try again.", 500);
     if (!existing) return fail("Contestant not found", 404);
-    if (context.role === "organizer") {
-      const { data: ownedEvent, error: ownershipError } = await context.supabase
-        .from("events")
-        .select("id")
-        .eq("id", existing.event_id)
-        .eq("organizer_id", context.user.id)
-        .maybeSingle();
-      if (ownershipError) return fail("Could not verify event ownership. Try again.", 500);
-      if (!ownedEvent) return fail("Contestant not found", 404);
-    }
     previousPhotoUrl = existing.photo_url;
 
     const phone = normalisePhone(String(form.get("phone") ?? ""));
@@ -193,7 +183,6 @@ export async function POST(req: Request) {
       .from("events")
       .select("id")
       .eq("id", eventId);
-    if (context.role === "organizer") eventQuery = eventQuery.eq("organizer_id", context.user.id);
     const { data: event, error } = await eventQuery.maybeSingle();
     if (error) return fail("Could not load event. Try again.", 500);
     if (!event) return fail("Choose a valid event");
@@ -235,7 +224,7 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   const context = await getWorkspaceContext();
   if (!context) return fail("Not allowed", 401);
-  const client = context.role === "admin" ? supabaseAdmin : context.supabase;
+  const client = supabaseAdmin;
   const body = await req.json().catch(() => null);
   if (!body || typeof body.id !== "string" || !body.id.trim()) return fail("Missing id");
 
@@ -246,16 +235,6 @@ export async function PATCH(req: Request) {
     .maybeSingle();
   if (lookupError) return fail("Could not load contestant. Try again.", 500);
   if (!c) return fail("Not found", 404);
-  if (context.role === "organizer") {
-    const { data: ownedEvent, error: ownershipError } = await context.supabase
-      .from("events")
-      .select("id")
-      .eq("id", c.event_id)
-      .eq("organizer_id", context.user.id)
-      .maybeSingle();
-    if (ownershipError) return fail("Could not verify event ownership. Try again.", 500);
-    if (!ownedEvent) return fail("Not found", 404);
-  }
 
   try {
     const { data: updated, error } = await client
@@ -276,7 +255,7 @@ export async function PATCH(req: Request) {
 export async function DELETE(req: Request) {
   const context = await getWorkspaceContext();
   if (!context) return fail("Not allowed", 401);
-  const client = context.role === "admin" ? supabaseAdmin : context.supabase;
+  const client = supabaseAdmin;
   const id = new URL(req.url).searchParams.get("id");
   if (!id) return fail("Missing id");
 
@@ -287,16 +266,6 @@ export async function DELETE(req: Request) {
     .maybeSingle();
   if (lookupError) return fail("Could not verify contestant. Try again.", 500);
   if (!contestant) return fail("Contestant not found", 404);
-  if (context.role === "organizer") {
-    const { data: ownedEvent, error: ownershipError } = await context.supabase
-      .from("events")
-      .select("id")
-      .eq("id", contestant.event_id)
-      .eq("organizer_id", context.user.id)
-      .maybeSingle();
-    if (ownershipError) return fail("Could not verify event ownership. Try again.", 500);
-    if (!ownedEvent) return fail("Contestant not found", 404);
-  }
   if (Number(contestant.vote_total ?? 0) > 0) {
     return fail("Contestants with votes cannot be deleted. Change their status instead.", 409);
   }

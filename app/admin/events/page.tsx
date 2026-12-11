@@ -6,11 +6,10 @@ import DeleteEventButton from "@/components/DeleteEventButton";
 
 async function EventsTable() {
   const context = await requireAdminOrOrganizer();
-  let query = (context.role === "admin" ? supabaseAdmin : context.supabase)
+  const query = supabaseAdmin
     .from("events")
     .select("id, title, status, starts_at, venue")
     .order("starts_at", { ascending: false });
-  if (context.role === "organizer") query = query.eq("organizer_id", context.user.id);
   const { data: events, error } = await query;
 
   if (error) {

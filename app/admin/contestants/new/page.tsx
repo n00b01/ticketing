@@ -5,11 +5,10 @@ import AdminContestantForm from "@/components/AdminContestantForm";
 
 async function NewContestant() {
   const context = await requireAdminOrOrganizer();
-  let query = (context.role === "admin" ? supabaseAdmin : context.supabase)
+  const query = supabaseAdmin
     .from("events")
     .select("id, title")
     .order("starts_at", { ascending: false });
-  if (context.role === "organizer") query = query.eq("organizer_id", context.user.id);
   const { data: events } = await query;
   return (
     <>

@@ -1,16 +1,16 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { supabaseAdmin } from "@/lib/supabase-admin";
 import { requireAdminOrOrganizer } from "@/lib/supabase-server";
 
 async function OrganizerDashboardContent() {
   const context = await requireAdminOrOrganizer();
   if (context.role === "admin") redirect("/admin");
 
-  const { data: events, error } = await context.supabase
+  const { data: events, error } = await supabaseAdmin
     .from("events")
     .select("id, title, status, starts_at, venue")
-    .eq("organizer_id", context.user.id)
     .order("starts_at", { ascending: false });
 
   return (
@@ -18,7 +18,7 @@ async function OrganizerDashboardContent() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold">Organizer dashboard</h1>
-          <p className="mt-2 text-zinc-400">Manage your events, contestants, categories and payment activity.</p>
+          <p className="mt-2 text-zinc-400">Manage the shared events, contestants, categories and payment activity workspace.</p>
         </div>
         <Link href="/admin/events/new" className="rounded-lg bg-[#d8b66a] px-4 py-2 font-semibold text-zinc-950">Create event</Link>
       </div>
@@ -30,7 +30,7 @@ async function OrganizerDashboardContent() {
       {error ? (
         <p role="alert" className="mt-6 text-red-300">Your events could not be loaded. Please try again.</p>
       ) : !events?.length ? (
-        <p className="mt-6 text-zinc-400">You have not created any events yet.</p>
+        <p className="mt-6 text-zinc-400">No events have been created yet.</p>
       ) : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => (

@@ -11,6 +11,10 @@ export type WorkspaceContext = {
   supabase: Awaited<ReturnType<typeof createWorkspaceSupabaseClient>>;
 };
 
+function configuredAdminEmails() {
+  return [process.env.ADMIN_EMAILS, process.env.ADMIN_EMAIL].filter(Boolean).join(",");
+}
+
 async function createWorkspaceSupabaseClient() {
   const cookieStore = await cookies();
   return createServerClient(
@@ -34,7 +38,7 @@ export async function getWorkspaceContext(): Promise<WorkspaceContext | null> {
   if (error || !user) return null;
   return {
     user,
-    role: workspaceRoleForEmail(user.email, process.env.ADMIN_EMAIL),
+    role: workspaceRoleForEmail(user.email, configuredAdminEmails()),
     supabase,
   };
 }
@@ -45,19 +49,10 @@ export async function requireWorkspaceContext() {
   return context;
 }
 
-export async function ownedEventIds(context: WorkspaceContext) {
-  if (context.role === "admin") return { ids: null as string[] | null, error: null };
-  const { data, error } = await context.supabase
-    .from("events")
-    .select("id")
-    .eq("organizer_id", context.user.id);
-  return { ids: (data ?? []).map((event) => event.id as string), error };
-}
-
 export async function getAdminUser() {
   const context = await getWorkspaceContext();
-  const admin = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  if (!context || !admin || context.user.email?.toLowerCase() !== admin) return null;
+  const admins = configuredAdminEmails();
+  if (!context || workspaceRoleForEmail(context.user.email, admins) !== "admin") return null;
   return context.user;
 }
 

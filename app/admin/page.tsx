@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { ownedEventIds, requireAdminOrOrganizer } from "@/lib/supabase-server";
+import { requireAdminOrOrganizer } from "@/lib/supabase-server";
 
 async function sumPaginated(
   client: typeof supabaseAdmin,
@@ -37,23 +37,12 @@ async function sumPaginated(
 async function Stats() {
   const context = await requireAdminOrOrganizer();
   if (context.role === "organizer") redirect("/organizer");
-  const client = context.role === "admin" ? supabaseAdmin : context.supabase;
-  const owned = await ownedEventIds(context);
-  if (owned.error) {
-    console.error("Could not load dashboard event scope", owned.error.message);
-    return <p role="alert" className="text-red-300">Dashboard data could not be loaded. Please refresh and try again.</p>;
-  }
-  const eventIds = owned.ids;
+  const client = supabaseAdmin;
+  const eventIds: string[] | null = null;
 
   const [events, tickets, votes, revenue] = await Promise.all([
-    context.role === "admin"
-      ? client.from("events").select("id", { count: "exact", head: true })
-      : client.from("events").select("id", { count: "exact", head: true }).eq("organizer_id", context.user.id),
-    eventIds?.length === 0
-      ? Promise.resolve({ count: 0, error: null })
-      : eventIds
-        ? client.from("tickets").select("id", { count: "exact", head: true }).in("event_id", eventIds)
-        : client.from("tickets").select("id", { count: "exact", head: true }),
+    client.from("events").select("id", { count: "exact", head: true }),
+    client.from("tickets").select("id", { count: "exact", head: true }),
     sumPaginated(client, "contestants", "vote_total", eventIds),
     sumPaginated(client, "transactions", "amount", eventIds),
   ]);

@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { getWorkspaceContext } from "@/lib/supabase-server";
 import { matchesImageSignature, supportedImageExtension } from "@/lib/contestant-rules";
-import { canCreateWorkspaceEvent } from "@/lib/auth-rules";
 
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
@@ -24,7 +23,7 @@ function toIso(v: FormDataEntryValue | null): string | null {
 export async function POST(req: Request) {
   const context = await getWorkspaceContext();
   if (!context) return fail("Not allowed", 401);
-  const client = context.role === "admin" ? supabaseAdmin : context.supabase;
+  const client = supabaseAdmin;
 
   const form = await req.formData().catch(() => null);
   if (!form) return fail("Invalid request");
@@ -96,7 +95,6 @@ export async function POST(req: Request) {
 
   const cleanupPosterIfUnlinked = async (eventId: string, imageUrl: string) => {
     let query = client.from("events").select("id").eq("id", eventId).eq("image_url", imageUrl);
-    if (context.role === "organizer") query = query.eq("organizer_id", context.user.id);
     const { data: linkedEvent, error } = await query.maybeSingle();
     if (error) {
       console.error("Could not verify event poster link before cleanup", eventId);
@@ -109,11 +107,8 @@ export async function POST(req: Request) {
 
   if (id) {
     let eventQuery = client.from("events").select("id").eq("id", id);
-    if (context.role === "organizer") {
-      eventQuery = eventQuery.eq("organizer_id", context.user.id);
-    }
     const { data: existingEvent, error: ownershipError } = await eventQuery.maybeSingle();
-    if (ownershipError) return fail("Could not verify event ownership. Try again.", 500);
+    if (ownershipError) return fail("Could not verify the event. Try again.", 500);
     if (!existingEvent) return fail("Event not found", 404);
 
     let uploadedImageUrl: string | null = null;
@@ -125,7 +120,6 @@ export async function POST(req: Request) {
     }
 
     let updateQuery = client.from("events").update(fields).eq("id", id);
-    if (context.role === "organizer") updateQuery = updateQuery.eq("organizer_id", context.user.id);
     const { data: updated, error } = await updateQuery
       .select("id")
       .maybeSingle();
@@ -141,22 +135,6 @@ export async function POST(req: Request) {
       return fail("Event not found", 404);
     }
   } else {
-    if (context.role === "organizer") {
-      const { data: profile, error: profileError } = await context.supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", context.user.id)
-        .maybeSingle();
-
-      if (profileError) {
-        logDatabaseError("Could not verify organizer role before event creation", profileError);
-        return fail("Could not verify organizer access. Please try again.", 500);
-      }
-      if (!canCreateWorkspaceEvent(context.role, profile?.role)) {
-        return fail("An approved organizer account is required to create events.", 403);
-      }
-    }
-
     const { data: createdEvent, error } = await client
       .from("events")
       .insert({ ...fields, ...(posterData ? { status: "draft" } : {}), organizer_id: context.user.id })
@@ -164,9 +142,6 @@ export async function POST(req: Request) {
       .single();
     if (error) {
       logDatabaseError("Could not create event", error);
-      if (error.code === "42501" && context.role === "organizer") {
-        return fail("An approved organizer account is required to create events.", 403);
-      }
       return fail("Could not create event. Try again.", 500);
     }
     if (!createdEvent) {
@@ -175,17 +150,13 @@ export async function POST(req: Request) {
     }
 
     if (posterData) {
-      // Verify the persisted owner-scoped row before writing to Storage. Keep
-      // new events unpublished until their poster is linked successfully.
+      // Verify the persisted row before writing to Storage. Keep new events
+      // unpublished until their poster is linked successfully.
       let ownershipQuery = client.from("events").select("id").eq("id", createdEvent.id);
-      if (context.role === "organizer") {
-        ownershipQuery = ownershipQuery.eq("organizer_id", context.user.id);
-      }
       const { data: ownedEvent, error: ownershipError } = await ownershipQuery.maybeSingle();
       if (ownershipError || !ownedEvent) {
-        if (ownershipError) console.error("Could not verify created event ownership", ownershipError.message);
+        if (ownershipError) console.error("Could not verify created event", ownershipError.message);
         let removeQuery = client.from("events").delete().eq("id", createdEvent.id).eq("status", "draft");
-        if (context.role === "organizer") removeQuery = removeQuery.eq("organizer_id", context.user.id);
         const { error: removeError } = await removeQuery;
         if (removeError) console.error("Could not remove unverified draft event", createdEvent.id);
         return fail("Could not verify event ownership. Try again.", 500);
@@ -194,7 +165,6 @@ export async function POST(req: Request) {
       const imageUrl = await uploadPoster(createdEvent.id);
       if (!imageUrl) {
         let removeQuery = client.from("events").delete().eq("id", createdEvent.id).eq("status", "draft");
-        if (context.role === "organizer") removeQuery = removeQuery.eq("organizer_id", context.user.id);
         const { error: removeError } = await removeQuery;
         if (removeError) console.error("Could not remove draft event after poster upload failure", createdEvent.id);
         return fail("Poster upload failed. Check image storage and try again.", 500);
@@ -205,7 +175,6 @@ export async function POST(req: Request) {
         .update({ ...fields, image_url: imageUrl })
         .eq("id", createdEvent.id)
         .eq("status", "draft");
-      if (context.role === "organizer") updateQuery = updateQuery.eq("organizer_id", context.user.id);
       const { data: updated, error: updateError } = await updateQuery.select("id").maybeSingle();
       if (updateError || !updated) {
         const cleanupResult = await cleanupPosterIfUnlinked(createdEvent.id, imageUrl);
@@ -221,7 +190,7 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   const context = await getWorkspaceContext();
   if (!context) return fail("Not allowed", 401);
-  const client = context.role === "admin" ? supabaseAdmin : context.supabase;
+  const client = supabaseAdmin;
 
   const id = new URL(req.url).searchParams.get("id");
   if (!id) return fail("Missing id");
@@ -230,7 +199,6 @@ export async function DELETE(req: Request) {
     .from("events")
     .select("id")
     .eq("id", id);
-  if (context.role === "organizer") eventQuery = eventQuery.eq("organizer_id", context.user.id);
   const { data: event, error: eventError } = await eventQuery.maybeSingle();
   if (eventError) return fail("Could not verify event. Try again.", 500);
   if (!event) return fail("Event not found", 404);
@@ -252,7 +220,6 @@ export async function DELETE(req: Request) {
   }
 
   let deleteQuery = client.from("events").delete().eq("id", id);
-  if (context.role === "organizer") deleteQuery = deleteQuery.eq("organizer_id", context.user.id);
   const { data: deleted, error } = await deleteQuery.select("id").maybeSingle();
   if (error) return fail("Could not delete event. Try again.", 409);
   if (!deleted) return fail("Event not found", 404);

@@ -7,7 +7,7 @@ const fail = (error: string, status = 400) => NextResponse.json({ error }, { sta
 export async function POST(req: Request) {
   const context = await getWorkspaceContext();
   if (!context) return fail("Not allowed", 401);
-  const client = context.role === "admin" ? supabaseAdmin : context.supabase;
+  const client = supabaseAdmin;
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object" || Array.isArray(body)) return fail("Invalid request");
 
@@ -21,7 +21,6 @@ export async function POST(req: Request) {
     .from("events")
     .select("id")
     .eq("id", eventId);
-  if (context.role === "organizer") eventQuery = eventQuery.eq("organizer_id", context.user.id);
   const { data: event, error: eventError } = await eventQuery.maybeSingle();
   if (eventError) return fail("Could not verify the event. Try again.", 500);
   if (!event) return fail("Event not found", 404);

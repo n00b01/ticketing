@@ -4,13 +4,9 @@ export function workspaceRoleForEmail(
   userEmail: string | null | undefined,
   adminEmail: string | null | undefined
 ): WorkspaceRole {
-  const admin = adminEmail?.trim().toLowerCase();
-  return admin && userEmail?.trim().toLowerCase() === admin ? "admin" : "organizer";
-}
-
-export function canCreateWorkspaceEvent(
-  workspaceRole: WorkspaceRole,
-  profileRole: string | null | undefined
-): boolean {
-  return workspaceRole === "admin" || (workspaceRole === "organizer" && profileRole === "organizer");
+  const admins = (adminEmail ?? "")
+    .split(/[\s,;]+/)
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+  return userEmail && admins.includes(userEmail.trim().toLowerCase()) ? "admin" : "organizer";
 }

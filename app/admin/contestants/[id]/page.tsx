@@ -6,7 +6,7 @@ import AdminContestantForm from "@/components/AdminContestantForm";
 
 async function EditContestant({ params }: { params: Promise<{ id: string }> }) {
   const context = await requireAdminOrOrganizer();
-  const client = context.role === "admin" ? supabaseAdmin : context.supabase;
+  const client = supabaseAdmin;
   const { id } = await params;
   const { data: c, error } = await client
     .from("contestants")
@@ -18,15 +18,6 @@ async function EditContestant({ params }: { params: Promise<{ id: string }> }) {
     return <p role="alert" className="text-red-300">Contestant details could not be loaded. Please try again.</p>;
   }
   if (!c) notFound();
-  if (context.role === "organizer") {
-    const { data: ownedEvent } = await context.supabase
-      .from("events")
-      .select("id")
-      .eq("id", c.event_id)
-      .eq("organizer_id", context.user.id)
-      .maybeSingle();
-    if (!ownedEvent) notFound();
-  }
   const { data: categories, error: categoriesError } = await client
     .from("contest_categories")
     .select("id, name")

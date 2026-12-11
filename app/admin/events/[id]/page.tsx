@@ -8,9 +8,8 @@ import AdminCategoryManager from "@/components/AdminCategoryManager";
 async function EditEvent({ params }: { params: Promise<{ id: string }> }) {
   const context = await requireAdminOrOrganizer();
   const { id } = await params;
-  const client = context.role === "admin" ? supabaseAdmin : context.supabase;
-  let eventQuery = client.from("events").select("*").eq("id", id);
-  if (context.role === "organizer") eventQuery = eventQuery.eq("organizer_id", context.user.id);
+  const client = supabaseAdmin;
+  const eventQuery = client.from("events").select("*").eq("id", id);
   const { data: event, error } = await eventQuery.maybeSingle();
   if (error) {
     console.error("Could not load event for editing", error.message);
