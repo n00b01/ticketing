@@ -2,11 +2,28 @@
 
 **Where Beauty Meets Opportunity.** Vote. Crown. Celebrate.
 
-CrownHub is an existing Next.js 16 App Router application for pageant events, contestant registration, ticketing, and paid voting. It uses TypeScript, Supabase, Tailwind CSS, and QR codes.
+CrownHub is a pageant and event platform for publishing events, registering contestants, selling M-Pesa tickets, and collecting paid votes. It is built with Next.js 16 App Router, React, TypeScript, Supabase, Tailwind CSS, and QR codes.
+
+## Features
+
+- Public event discovery with separate Events, Tickets, Voting, and My Tickets navigation.
+- Contestant registration from each event page.
+- Organizer review and management of events, categories, contestants, and payment activity.
+- M-Pesa Daraja STK Push for ticket purchases and votes.
+- QR ticket generation and private ticket recovery codes.
+- Shared organizer workspace for authenticated organizer accounts.
+- Responsive UI with mobile navigation, rounded event cards, warm accents, and hover states.
+
+## Requirements
+
+- Node.js 26 LTS or newer.
+- An active Supabase project.
+- A Safaricom Daraja application for M-Pesa payments.
+- A public HTTPS deployment for production callbacks.
 
 ## Local setup
 
-Use Node.js 26 LTS or newer. From the project directory, install dependencies and create your private local environment file:
+From the project directory:
 
 ```powershell
 node --version
@@ -14,56 +31,187 @@ npm ci
 if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 ```
 
-Edit `.env.local` with your Supabase project values and Daraja sandbox credentials. For a new Supabase project, run [`supabase/setup.sql`](supabase/setup.sql) in **Supabase Dashboard → SQL Editor** before expecting event data to load. The script creates the app tables, row-level access policies, public `images` bucket, and `fulfil_transaction` function. It is intended for a new/empty project; review it before running against a database containing app tables or live data.
+Edit `.env.local` with your private Supabase and Daraja values. Never commit `.env.local`, production credentials, Supabase secret keys, or Daraja passkeys.
 
-Create the admin and organizer accounts in Supabase **Authentication → Users**. Set `ADMIN_EMAIL` to the admin account's exact email. Organizers need their own authenticated account; their events are scoped to their auth user ID.
-
-Start the app with:
+Start the development server:
 
 ```powershell
 npm run dev
 ```
 
-Open `http://localhost:3000`. The public header has separate **Events**, **Tickets**, and **Voting** buttons. The organizer button opens sign in. Run `npm test`, `npm run lint`, and `npm run build` to check the project.
+Open `http://localhost:3000`.
 
-Contestants register from an event's registration link. Registration endpoints use the App Router `route.ts` convention and save entries for organizer review.
+## Environment variables
 
-## Supabase
+Required Supabase variables:
 
-Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for browser-safe reads. Set `SUPABASE_SECRET_KEY` only in the server environment for server-side operations. Never add a `NEXT_PUBLIC_` prefix to the secret key or commit real credentials. Legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` names remain supported for older deployments.
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+SUPABASE_SECRET_KEY=your-server-only-secret-key
+```
 
-The app uses the `events`, `contest_categories`, `contestants`, `transactions`, and `tickets` tables, the public `images` Storage bucket, and the `fulfil_transaction` RPC defined in `supabase/setup.sql`.
+The server-only Supabase key must not use a `NEXT_PUBLIC_` prefix. Older deployments may use `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`; the application still supports those legacy names where applicable.
 
-Emails configured by `ADMIN_EMAIL` and optional comma-separated `ADMIN_EMAILS` are full-access workspace administrators. Other authenticated Supabase users use the shared organizer workspace and can create, edit, publish, and manage all events, categories, contestants, and payment activity. Event deletion is available when the event has no contestants, categories, payments, or tickets; events with operational records must be set to draft to preserve those records. Server-side workspace routes require an authenticated user and use the service-role client after that check, so all organizer accounts share the same workspace while public visitors remain unauthenticated.
+Administrator variables:
 
-The SQL setup script creates organizer-scoped upload and delete policies for event posters and contestant photos. Public image downloads use the public bucket URL; Storage still enforces organizer ownership for uploads and deletes.
+```env
+ADMIN_EMAIL=admin@example.com
+ADMIN_EMAILS=admin@example.com,second-admin@example.com
+```
 
-## Daraja configuration
+`ADMIN_EMAILS` is optional and accepts comma-separated addresses. `ADMIN_EMAIL` is kept for compatibility. Email matching is case-insensitive.
 
-1. Create or sign in to an account at the [Safaricom Daraja developer portal](https://developer.safaricom.co.ke/).
-2. Create a sandbox app and enable the M-Pesa Express (Lipa Na M-Pesa Online) API for it.
-3. Copy the sandbox consumer key and consumer secret into `DARAJA_CONSUMER_KEY` and `DARAJA_CONSUMER_SECRET`.
-4. Use the sandbox shortcode and passkey supplied for the sandbox app in `DARAJA_SHORTCODE` and `DARAJA_PASSKEY`.
-5. Set `DARAJA_ENV=sandbox` for sandbox testing or `production` for the approved live app. Set `DARAJA_TRANSACTION_TYPE=CustomerPayBillOnline` for a PayBill or `CustomerBuyGoodsOnline` for a Till. For Buy Goods, `DARAJA_SHORTCODE` is the Till and `DARAJA_BUSINESS_SHORTCODE` is the business/store shortcode when Safaricom supplies a different one. Set `DARAJA_CALLBACK_URL` to the deployed application's public HTTPS URL plus `/api/payments/daraja/callback`, such as `https://your-domain.com/api/payments/daraja/callback`. Do not use `localhost` for a Safaricom callback. Restart the app after changing environment variables.
-6. Use a Daraja-supported sandbox test MSISDN. The checkout accepts Kenyan numbers with `07...`, `01...`, or `254...` prefixes and normalizes them to `254...` for Daraja. If entering a number directly in a Daraja tool, use the `254...` form. Test accepted, cancelled, failed, delayed, and duplicate callback cases, then check the transaction and ticket/vote records.
+Daraja variables:
 
-The server gets an OAuth token, submits an STK Push request using the configured PayBill/Till transaction type, records the returned `CheckoutRequestID` in the existing `transactions.provider_ref`, and waits for the callback. A successful callback is checked against the transaction amount, phone, and stored checkout reference; checkout status is queried with Daraja before calling `fulfil_transaction`. STK Push acceptance alone is not a payment success. Daraja rejection details are logged server-side to help diagnose shortcode, transaction type, callback URL, or credential configuration.
+```env
+DARAJA_ENV=production
+DARAJA_CONSUMER_KEY=your-production-consumer-key
+DARAJA_CONSUMER_SECRET=your-production-consumer-secret
+DARAJA_PASSKEY=your-production-passkey
+DARAJA_BUSINESS_SHORTCODE=your-store-or-head-office-number
+DARAJA_SHORTCODE=your-till-number
+DARAJA_TRANSACTION_TYPE=CustomerBuyGoodsOnline
+DARAJA_CALLBACK_URL=https://your-domain.com/api/payments/daraja/callback
+```
+
+For a PayBill, use `CustomerPayBillOnline` and normally use the PayBill number for both shortcode fields. For Buy Goods, `DARAJA_BUSINESS_SHORTCODE` is the Safaricom store or head-office number used as `BusinessShortCode`, while `DARAJA_SHORTCODE` is the customer-facing Till used as `PartyB`.
+
+The current production account uses this mapping:
+
+```env
+DARAJA_BUSINESS_SHORTCODE=4104711
+DARAJA_SHORTCODE=4946053
+DARAJA_TRANSACTION_TYPE=CustomerBuyGoodsOnline
+```
+
+The passkey must be the passkey issued for the Daraja production account and its associated business/store shortcode. Do not put real credentials in this README or `.env.example`.
+
+## Supabase database
+
+### New Supabase project
+
+1. Open Supabase Dashboard -> SQL Editor.
+2. Run [`supabase/setup.sql`](supabase/setup.sql) once.
+3. Run both migrations listed below.
+4. Create authenticated users under Authentication -> Users.
+
+`setup.sql` creates the application tables, RLS policies, public `images` Storage bucket, and the atomic `fulfil_transaction` function. It is intended for a new or empty project. Review it before running it against a project containing live data.
+
+### Existing Supabase project
+
+Do not delete existing tables or rows. Run these migrations in SQL Editor:
+
+1. [`supabase/migrations/20261209000100_ticket_recovery.sql`](supabase/migrations/20261209000100_ticket_recovery.sql) creates the private ticket recovery and rate-limit database objects.
+2. [`supabase/migrations/20261211000100_transaction_failure_reason.sql`](supabase/migrations/20261211000100_transaction_failure_reason.sql) adds the Daraja failure reason stored for customer-facing diagnostics.
+
+The recovery migration is safe to rerun when its tables already exist. Existing tickets and payment records are preserved.
+
+## Users and permissions
+
+Public visitors do not need an account. They can:
+
+- Browse published events.
+- Register as contestants.
+- Buy tickets.
+- Vote for approved contestants.
+- Recover tickets with a saved recovery code.
+
+Any authenticated Supabase user can use the shared organizer workspace. Organizers can create, edit, publish, and manage all events, categories, contestants, and payment activity. The organizer workspace is intentionally shared so accounts do not see separate event dashboards.
+
+Administrator emails receive the full administrator dashboard. All organizer API routes still require a valid authenticated Supabase session before using the server-side Supabase client.
+
+## Event deletion
+
+An event can be deleted only when it has no categories, contestants, payments, or tickets. This protects voting and financial records from destructive deletion. Events with operational records should be edited and set to `draft` instead.
+
+The database also prevents deleting an Auth user while events still reference that user's ID as `organizer_id`. Reassign or archive referenced events before removing an account.
+
+## Daraja payments
+
+The payment flow is:
+
+1. The server loads the event price and validates the phone number and quantity.
+2. Daraja OAuth obtains an access token using the server-only credentials.
+3. Daraja receives an STK Push request.
+4. The customer approves or cancels the prompt on the handset.
+5. Safaricom posts the result to `DARAJA_CALLBACK_URL`.
+6. The callback verifies the checkout reference, amount, phone, and Daraja status.
+7. The `fulfil_transaction` RPC creates tickets or records votes only after verified success.
+
+An STK Push acceptance response is not proof of payment. The transaction remains pending until the callback and status query confirm the result. Daraja result codes and descriptions are stored for failed payments and logged server-side for troubleshooting.
+
+For production, use the deployed HTTPS callback URL, for example:
+
+```env
+DARAJA_CALLBACK_URL=https://crownhubticketing.vercel.app/api/payments/daraja/callback
+```
+
+Do not use `localhost` as a Safaricom callback. After changing any Daraja variable, restart local development or redeploy Vercel so the new server environment is loaded.
 
 ## Ticket recovery
 
-Ticket checkout creates a 256-bit recovery code in the browser using Web Crypto. The server stores only its SHA-256 hash in `ticket_recovery_credentials`; the raw code is returned only to the checkout that supplied it, shown for copying/saving, and is never stored in local or session storage. Customers can use the code on `/my-tickets`. The payment status endpoint returns status only; ticket codes are returned only after a valid recovery code is checked and the completed transaction has exactly its purchased quantity of distinct, non-empty ticket codes.
+Ticket checkout creates a cryptographically random recovery code in the browser. The server stores only its SHA-256 hash. The raw code is shown during checkout and is not stored in browser storage or the database.
 
-`TICKET_RECOVERY_TOKEN_TTL_DAYS` controls recovery-code expiry. The default is `0` (no expiry); set a positive whole number to expire codes that many days after checkout. Expiring/revoking a recovery code does not invalidate existing ticket records or change ticket redemption. The recovery credential and rate-limit tables have RLS enabled, no `anon` or `authenticated` policies, and explicit access only for `service_role` server code.
+Customers should save the code privately and use it on `/my-tickets`. Ticket QR codes are returned only after the recovery code is verified and the completed transaction contains the expected number of tickets.
 
-Recovery is rate-limited persistently by both source IP (60 attempts) and source-plus-code (30 attempts) per 15-minute window. Client IP is read from `x-forwarded-for` only when the Vercel runtime sets its system `VERCEL=1` flag; Vercel documents this header as overwritten at its edge to prevent spoofing ([request headers](https://vercel.com/docs/headers/request-headers), [system environment variables](https://vercel.com/docs/environment-variables/system-environment-variables)). Outside Vercel, requests share a conservative unknown-source bucket rather than trusting caller-provided IP headers. Rate-limit scope values are HMACed with the server-only Supabase service-role key; raw IPs and recovery codes are not stored in the rate-limit table.
+Optional expiry configuration:
 
-Apply `supabase/migrations/20261209000100_ticket_recovery.sql` manually before enabling ticket checkout with recovery codes. This repository does not execute the migration. Existing tickets are preserved, but purchases created before recovery credentials existed cannot be recovered through `/my-tickets`; customers who did not save their QR codes need organizer assistance. The configured expiry default is non-expiring, so no scheduled token cleanup is required. Old rate-limit identity rows are pruned opportunistically by the database function.
+```env
+TICKET_RECOVERY_TOKEN_TTL_DAYS=0
+```
 
-Do not set `DARAJA_ENV=production` until Safaricom has approved production credentials and the production shortcode/passkey and HTTPS callback have been configured and tested. Production credentials are not included in this repository.
+`0` or an empty value means no expiry. A positive whole number expires recovery codes after that many days. Recovery attempts are rate-limited in Supabase.
 
-## Current integration limits
+## Vercel deployment
 
-- `supabase/setup.sql` defines the initial schema and atomic, repeat-safe `fulfil_transaction(p_tx, p_receipt)` function. Run it in a new Supabase project before testing purchases.
-- The public registration page uses default guidance and reads each event's configured categories. The deployed category and registration columns must match the schema expected by the app.
-- Daraja credentials are stored only in ignored environment files or the deployment provider's encrypted environment variables. Callbacks require a publicly reachable HTTPS callback URL.
-- There is no Cour Fest seed or event record in this repository. Events are stored in the connected Supabase project; remove any existing Cour Fest record from the organizer Events page if it is still present there. The app intentionally preserves events with ticket, payment, contestant, or category records instead of cascading destructive deletes.
+1. Connect the Vercel project to `github.com/n00b01/ticketing`.
+2. Use the `main` branch for production deployments.
+3. Add all required environment variables under Vercel Project Settings -> Environment Variables.
+4. Add Daraja variables to the `Production` environment.
+5. Set `DARAJA_CALLBACK_URL` to the stable Vercel or custom-domain URL.
+6. Redeploy after changing environment variables.
+
+The production callback must be publicly reachable at:
+
+```text
+https://crownhubticketing.vercel.app/api/payments/daraja/callback
+```
+
+If Vercel reports `supabaseUrl is required`, `NEXT_PUBLIC_SUPABASE_URL` is missing from the Vercel environment. If the app builds but payment configuration fails, check the Daraja variables in the Production environment and redeploy.
+
+## Verification
+
+Run the project checks before deployment:
+
+```powershell
+npm test
+npm run lint
+npm run build
+```
+
+The test suite covers authentication rules, Kenyan phone normalization, contestant validation, ticket recovery, payment callback verification, Daraja request construction, voting deadlines, and transaction fulfillment.
+
+## Project structure
+
+```text
+app/                    Next.js pages and API routes
+components/             Shared UI and checkout components
+lib/                    Auth, Supabase, Daraja, payment, and validation logic
+supabase/setup.sql      Initial database schema and policies
+supabase/migrations/    Incremental database migrations
+tests/                  Node test suite
+.env.example             Safe environment variable template
+```
+
+## Security notes
+
+- Keep `.env.local` and all production credentials out of Git.
+- Never expose `SUPABASE_SECRET_KEY`, Daraja Consumer Secret, or Daraja Passkey to the browser.
+- Treat a pending STK Push as unpaid.
+- Release tickets and count votes only after verified Daraja success.
+- Rotate credentials if they are shared publicly or committed accidentally.
+
+## Current status
+
+The project is configured for deployment on Vercel with production Daraja Buy Goods support, a stable HTTPS callback, shared organizer access, responsive public navigation, QR ticket recovery, and the updated CrownHub UI.
