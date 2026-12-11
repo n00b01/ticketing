@@ -1,7 +1,7 @@
 -- Ticket recovery credentials are private bearer credentials. No anon or
 -- authenticated policies are created; only server-side service_role code may
 -- access these tables and the rate-limit RPC.
-CREATE TABLE public.ticket_recovery_credentials (
+CREATE TABLE IF NOT EXISTS public.ticket_recovery_credentials (
   transaction_id uuid PRIMARY KEY
     REFERENCES public.transactions(id) ON DELETE CASCADE,
   token_hash text NOT NULL UNIQUE
@@ -11,18 +11,31 @@ CREATE TABLE public.ticket_recovery_credentials (
   revoked_at timestamptz
 );
 
+ALTER TABLE public.ticket_recovery_credentials
+  ADD COLUMN IF NOT EXISTS transaction_id uuid,
+  ADD COLUMN IF NOT EXISTS token_hash text,
+  ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now(),
+  ADD COLUMN IF NOT EXISTS expires_at timestamptz,
+  ADD COLUMN IF NOT EXISTS revoked_at timestamptz;
+
+CREATE UNIQUE INDEX IF NOT EXISTS ticket_recovery_credentials_transaction_id_unique
+  ON public.ticket_recovery_credentials (transaction_id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ticket_recovery_credentials_token_hash_unique
+  ON public.ticket_recovery_credentials (token_hash);
+
 ALTER TABLE public.ticket_recovery_credentials ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.ticket_recovery_credentials FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.ticket_recovery_credentials TO service_role;
 
-CREATE TABLE public.ticket_recovery_rate_limits (
+CREATE TABLE IF NOT EXISTS public.ticket_recovery_rate_limits (
   scope_hash text PRIMARY KEY
     CHECK (scope_hash ~ '^[0-9a-f]{64}$'),
   window_started_at timestamptz NOT NULL,
   attempt_count integer NOT NULL CHECK (attempt_count > 0)
 );
 
-CREATE INDEX ticket_recovery_rate_limits_window_idx
+CREATE INDEX IF NOT EXISTS ticket_recovery_rate_limits_window_idx
   ON public.ticket_recovery_rate_limits (window_started_at);
 
 ALTER TABLE public.ticket_recovery_rate_limits ENABLE ROW LEVEL SECURITY;

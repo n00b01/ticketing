@@ -9,7 +9,7 @@ const SOURCE_LIMIT = 60;
 const SOURCE_TOKEN_LIMIT = 30;
 
 function scopeHash(scope: string): string {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key || key.length < 32) throw new Error("A server-side rate-limit key is unavailable");
   return createHmac("sha256", key).update(scope, "utf8").digest("hex");
 }
