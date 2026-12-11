@@ -38,13 +38,13 @@ The email configured by `ADMIN_EMAIL` is the full-access administrator. Other au
 
 The SQL setup script creates organizer-scoped upload and delete policies for event posters and contestant photos. Public image downloads use the public bucket URL; Storage still enforces organizer ownership for uploads and deletes.
 
-## Daraja sandbox
+## Daraja configuration
 
 1. Create or sign in to an account at the [Safaricom Daraja developer portal](https://developer.safaricom.co.ke/).
 2. Create a sandbox app and enable the M-Pesa Express (Lipa Na M-Pesa Online) API for it.
 3. Copy the sandbox consumer key and consumer secret into `DARAJA_CONSUMER_KEY` and `DARAJA_CONSUMER_SECRET`.
 4. Use the sandbox shortcode and passkey supplied for the sandbox app in `DARAJA_SHORTCODE` and `DARAJA_PASSKEY`.
-5. Set `DARAJA_ENV=sandbox`. Set `DARAJA_TRANSACTION_TYPE=CustomerPayBillOnline` for a PayBill or `CustomerBuyGoodsOnline` for a Till. For Buy Goods, `DARAJA_SHORTCODE` is the Till and `DARAJA_BUSINESS_SHORTCODE` is the business/store shortcode when Safaricom supplies a different one. Start the app with `npm run dev`, then expose local port 3000 through a public HTTPS tunnel (for example, run `ngrok http 3000` in another terminal). Copy the tunnel's current `https://...` forwarding address and set `DARAJA_CALLBACK_URL` to that address plus `/api/payments/daraja/callback` (for example, `https://example.ngrok-free.app/api/payments/daraja/callback`). Do not use `localhost`, a made-up URL, or the port-forwarding link unless it is public and reachable by Safaricom. Restart `npm run dev` after changing `.env.local`; tunnel URLs can change when restarted.
+5. Set `DARAJA_ENV=sandbox` for sandbox testing or `production` for the approved live app. Set `DARAJA_TRANSACTION_TYPE=CustomerPayBillOnline` for a PayBill or `CustomerBuyGoodsOnline` for a Till. For Buy Goods, `DARAJA_SHORTCODE` is the Till and `DARAJA_BUSINESS_SHORTCODE` is the business/store shortcode when Safaricom supplies a different one. Set `DARAJA_CALLBACK_URL` to the deployed application's public HTTPS URL plus `/api/payments/daraja/callback`, such as `https://your-domain.com/api/payments/daraja/callback`. Do not use `localhost` for a Safaricom callback. Restart the app after changing environment variables.
 6. Use a Daraja-supported sandbox test MSISDN. The checkout accepts Kenyan numbers with `07...`, `01...`, or `254...` prefixes and normalizes them to `254...` for Daraja. If entering a number directly in a Daraja tool, use the `254...` form. Test accepted, cancelled, failed, delayed, and duplicate callback cases, then check the transaction and ticket/vote records.
 
 The server gets an OAuth token, submits an STK Push request using the configured PayBill/Till transaction type, records the returned `CheckoutRequestID` in the existing `transactions.provider_ref`, and waits for the callback. A successful callback is checked against the transaction amount, phone, and stored checkout reference; checkout status is queried with Daraja before calling `fulfil_transaction`. STK Push acceptance alone is not a payment success. Daraja rejection details are logged server-side to help diagnose shortcode, transaction type, callback URL, or credential configuration.
@@ -65,5 +65,5 @@ Do not set `DARAJA_ENV=production` until Safaricom has approved production crede
 
 - `supabase/setup.sql` defines the initial schema and atomic, repeat-safe `fulfil_transaction(p_tx, p_receipt)` function. Run it in a new Supabase project before testing purchases.
 - The public registration page uses default guidance and reads each event's configured categories. The deployed category and registration columns must match the schema expected by the app.
-- Daraja credentials are stored only in the ignored local `.env.local`. Sandbox callbacks still require a publicly reachable HTTPS callback URL.
+- Daraja credentials are stored only in ignored environment files or the deployment provider's encrypted environment variables. Callbacks require a publicly reachable HTTPS callback URL.
 - There is no Cour Fest seed or event record in this repository. Events are stored in the connected Supabase project; remove any existing Cour Fest record from the organizer Events page if it is still present there. The app intentionally preserves events with ticket, payment, contestant, or category records instead of cascading destructive deletes.
