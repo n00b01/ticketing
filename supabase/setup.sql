@@ -70,6 +70,15 @@ create table if not exists public.tickets (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.ticket_recovery_credentials (
+  id uuid primary key default gen_random_uuid(),
+  transaction_id uuid not null unique references public.transactions(id) on delete cascade,
+  token_hash text not null unique check (token_hash ~ '^[a-f0-9]{64}$'),
+  expires_at timestamptz,
+  revoked_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
 create unique index if not exists contestants_event_phone_unique
   on public.contestants (event_id, phone) where phone is not null;
 create unique index if not exists contestants_event_code_unique
@@ -112,6 +121,7 @@ alter table public.contest_categories enable row level security;
 alter table public.contestants enable row level security;
 alter table public.transactions enable row level security;
 alter table public.tickets enable row level security;
+alter table public.ticket_recovery_credentials enable row level security;
 
 grant usage on schema public to anon, authenticated, service_role;
 
@@ -139,8 +149,10 @@ grant select on public.transactions to authenticated;
 revoke all on public.tickets from anon, authenticated;
 grant select (id, event_id, transaction_id, created_at) on public.tickets to authenticated;
 
+revoke all on public.ticket_recovery_credentials from anon, authenticated;
+
 grant all privileges on public.events, public.contest_categories, public.contestants,
-  public.transactions, public.tickets to service_role;
+  public.transactions, public.tickets, public.ticket_recovery_credentials to service_role;
 
 do $$
 begin
