@@ -6,6 +6,7 @@ type DarajaConfig = {
   consumerKey: string;
   consumerSecret: string;
   shortcode: string;
+  businessShortcode: string;
   passkey: string;
   callbackUrl: string;
   transactionType: "CustomerPayBillOnline" | "CustomerBuyGoodsOnline";
@@ -44,10 +45,11 @@ function getConfig(): DarajaConfig {
   const consumerKey = process.env.DARAJA_CONSUMER_KEY?.trim();
   const consumerSecret = process.env.DARAJA_CONSUMER_SECRET?.trim();
   const shortcode = process.env.DARAJA_SHORTCODE?.trim();
+  const businessShortcode = process.env.DARAJA_BUSINESS_SHORTCODE?.trim() || shortcode;
   const passkey = process.env.DARAJA_PASSKEY?.trim();
   const callbackUrl = process.env.DARAJA_CALLBACK_URL?.trim();
   const transactionType = process.env.DARAJA_TRANSACTION_TYPE?.trim() || "CustomerPayBillOnline";
-  if (!consumerKey || !consumerSecret || !shortcode || !passkey || !callbackUrl) {
+  if (!consumerKey || !consumerSecret || !shortcode || !businessShortcode || !passkey || !callbackUrl) {
     throw new Error("Daraja credentials and callback URL must be configured on the server");
   }
   let callback: URL;
@@ -69,6 +71,7 @@ function getConfig(): DarajaConfig {
     consumerKey,
     consumerSecret,
     shortcode,
+    businessShortcode,
     passkey,
     callbackUrl,
     transactionType,
@@ -147,8 +150,8 @@ export async function initiateDarajaStkPush(input: {
       cache: "no-store",
       signal: AbortSignal.timeout(20_000),
       body: JSON.stringify({
-        BusinessShortCode: config.shortcode,
-        Password: stkPassword(config, timestamp),
+        BusinessShortCode: config.businessShortcode,
+        Password: stkPassword({ ...config, shortcode: config.businessShortcode }, timestamp),
         Timestamp: timestamp,
         TransactionType: config.transactionType,
         Amount: input.amount,
@@ -203,8 +206,8 @@ export async function queryDarajaCheckoutStatus(
     cache: "no-store",
     signal: AbortSignal.timeout(20_000),
     body: JSON.stringify({
-      BusinessShortCode: config.shortcode,
-      Password: stkPassword(config, timestamp),
+      BusinessShortCode: config.businessShortcode,
+      Password: stkPassword({ ...config, shortcode: config.businessShortcode }, timestamp),
       Timestamp: timestamp,
       CheckoutRequestID: checkoutRequestId,
     }),
