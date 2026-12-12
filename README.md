@@ -4,6 +4,8 @@
 
 CrownHub is a platform for pageant and festival events. It covers event discovery, contestant registration, M-Pesa ticket sales, paid voting, and an organizer dashboard.
 
+**Live site:** [crownhub.co.ke](https://crownhub.co.ke/)
+
 ## Features
 
 - Public event discovery with Events, Tickets, Voting, and My Tickets pages

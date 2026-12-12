@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import LogoutButton from "@/components/LogoutButton";
 import { requireAdminOrOrganizer } from "@/lib/supabase-server";
 
 const adminLinks = [
@@ -21,13 +22,16 @@ async function AdminWorkspaceLayout({ children }: { children: React.ReactNode })
     ];
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <nav className="mb-8 flex flex-wrap gap-5 border-b border-zinc-800 pb-4 text-sm text-zinc-300">
-        {links.map((l) => (
-          <Link key={l.href} href={l.href} className="hover:text-white">
-            {l.label}
-          </Link>
-        ))}
-      </nav>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 pb-4">
+        <nav aria-label="Organizer workspace" className="flex flex-wrap gap-5 text-sm text-zinc-300">
+          {links.map((l) => (
+            <Link key={l.href} href={l.href} className="hover:text-white">
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+        <LogoutButton />
+      </div>
       {children}
     </div>
   );

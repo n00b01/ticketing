@@ -47,6 +47,9 @@ async function VoteView({ params, searchParams }: { params: Params; searchParams
   }
 
   const inCategory = (all ?? []).filter((c) => !catId || c.category_id === catId);
+  const categoryNames = new Map(
+    (categories ?? []).map((category) => [category.id, category.name] as const)
+  );
   const total = inCategory.reduce((sum, c) => sum + Number(c.vote_total ?? 0), 0);
   const contestants = term
     ? inCategory.filter(
@@ -158,7 +161,14 @@ async function VoteView({ params, searchParams }: { params: Params; searchParams
                   )}
                 </div>
                 <div className="space-y-3 p-4">
-                  <h3 className="font-semibold">{c.name}</h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-semibold">{c.name}</h3>
+                    {c.category_id && categoryNames.get(c.category_id) && (
+                      <span className="rounded-full border border-[#d8b66a]/30 bg-[#d8b66a]/10 px-2.5 py-1 text-xs font-medium text-[#f0d58f]">
+                        {categoryNames.get(c.category_id)}
+                      </span>
+                    )}
+                  </div>
                   <div>
                     <div className="flex justify-between text-sm text-zinc-400">
                       <span>{votes.toLocaleString()} votes</span>

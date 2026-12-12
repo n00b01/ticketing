@@ -20,6 +20,12 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
   }
   if (!event) notFound();
 
+  const prizeMatch = event.description?.match(/(?:^|\n)\s*grand\s+prize\s*[:\-–—]\s*([^\r\n]+)/i);
+  const grandPrize = prizeMatch?.[1]?.trim();
+  const eventDescription = prizeMatch && event.description
+    ? event.description.replace(prizeMatch[0], "").trim()
+    : event.description;
+
   const { data: contestants, error: contestantsError } = await supabase
     .from("contestants")
     .select("id, name, photo_url, vote_total")
@@ -44,7 +50,18 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
         {new Date(event.starts_at).toLocaleString("en-KE", { dateStyle: "full", timeStyle: "short" })}
       </p>
       {event.venue && <p className="mt-1 text-zinc-400">Venue: {event.venue}</p>}
-      {event.description && <p className="mt-4 text-zinc-300">{event.description}</p>}
+      {grandPrize && (
+        <section className="mt-6 overflow-hidden rounded-2xl border border-[#e1c477]/60 bg-gradient-to-br from-[#d8b66a]/20 via-[#d8b66a]/10 to-zinc-900 p-5 shadow-[0_16px_48px_rgb(216_182_106_/_12%)] sm:p-6">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#f0d58f]">Grand prize</p>
+              <p className="mt-2 text-2xl font-bold text-white sm:text-3xl">{grandPrize}</p>
+            </div>
+            <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-[#f0d58f]/40 bg-black/20 text-2xl text-[#f0d58f]">★</span>
+          </div>
+        </section>
+      )}
+      {eventDescription && <p className="mt-4 text-zinc-300">{eventDescription}</p>}
 
       <div className="mt-6 flex flex-wrap items-center gap-4">
         <CheckoutButton
