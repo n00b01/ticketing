@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { resolveImageUrl } from "@/lib/resolve-image-url";
 
 export type EventData = {
   id: string;
@@ -119,7 +120,7 @@ export default function AdminEventForm({ event }: { event?: EventData }) {
       <div>
         <label className={label}>Poster (image, max 4 MB)</label>
         {event?.image_url && (
-          <img src={event.image_url} alt="" className="mt-2 h-32 rounded-lg object-cover" />
+          <img src={resolveImageUrl(event.image_url) ?? undefined} alt="" className="mt-2 h-32 rounded-lg object-cover" />
         )}
         <input type="file" name="poster" accept="image/*" className={input} />
       </div>

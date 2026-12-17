@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { resolveImageUrl } from "@/lib/resolve-image-url";
 
 type EventOption = { id: string; title: string };
 type CategoryOption = { id: string; name: string };
@@ -91,7 +92,7 @@ export default function AdminContestantForm({
       <div>
         <label htmlFor="contestant-photo" className={label}>Photo (JPEG, PNG or WebP; max 4 MB)</label>
         {contestant?.photo_url && (
-          <img src={contestant.photo_url} alt="" className="mt-2 h-32 rounded-lg object-cover" />
+          <img src={resolveImageUrl(contestant.photo_url) ?? undefined} alt="" className="mt-2 h-32 rounded-lg object-cover" />
         )}
         <input id="contestant-photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp" className={input} />
       </div>

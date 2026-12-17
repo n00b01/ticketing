@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { resolveImageUrl } from "@/lib/resolve-image-url";
 import CheckoutButton from "@/components/CheckoutButton";
 
 async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
@@ -41,7 +42,7 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
     <>
       <div className="flex min-h-64 max-h-[70vh] w-full justify-center overflow-hidden rounded-2xl bg-zinc-950">
         {event.image_url && (
-          <img src={event.image_url} alt={event.title} className="h-auto max-h-[70vh] w-auto max-w-full object-contain" />
+          <img src={resolveImageUrl(event.image_url) ?? undefined} alt={event.title} className="h-auto max-h-[70vh] w-auto max-w-full object-contain" />
         )}
       </div>
 
@@ -105,7 +106,7 @@ async function EventDetails({ params }: { params: Promise<{ id: string }> }) {
                 <span className="w-6 text-zinc-500">{i + 1}</span>
                 {c.photo_url ? (
                   // Public Supabase Storage URLs are used for contestant portraits.
-                  <img src={c.photo_url} alt="" className="h-12 w-12 rounded-full object-cover" />
+                  <img src={resolveImageUrl(c.photo_url) ?? undefined} alt="" className="h-12 w-12 rounded-full object-cover" />
                 ) : (
                   <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-zinc-800 text-lg font-semibold text-zinc-400">{c.name.charAt(0)}</span>
                 )}

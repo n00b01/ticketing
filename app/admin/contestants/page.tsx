@@ -3,6 +3,7 @@ import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { requireAdminOrOrganizer } from "@/lib/supabase-server";
 import ContestantActions from "@/components/ContestantActions";
+import { resolveImageUrl } from "@/lib/resolve-image-url";
 
 async function ContestantsTable() {
   const context = await requireAdminOrOrganizer();
@@ -56,7 +57,7 @@ async function ContestantsTable() {
             >
               <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-zinc-800">
                 {c.photo_url && (
-                  <img src={c.photo_url} alt="" className="h-full w-full object-cover" />
+                  <img src={resolveImageUrl(c.photo_url) ?? undefined} alt="" className="h-full w-full object-cover" />
                 )}
               </div>
               <div className="min-w-48 flex-1">

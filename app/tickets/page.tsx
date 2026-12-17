@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { resolveImageUrl } from "@/lib/resolve-image-url";
 
 export const metadata = { title: "Tickets" };
 
@@ -24,7 +25,7 @@ async function TicketEvents() {
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => (
             <article key={event.id} className="group overflow-hidden rounded-3xl border border-white/10 bg-zinc-900 transition duration-300 hover:-translate-y-1 hover:border-[#d8b66a]/50 hover:shadow-[0_24px_60px_rgb(216_182_106_/_12%)]">
-              {event.image_url && <img src={event.image_url} alt="" className="h-48 w-full object-cover" />}
+              {event.image_url && <img src={resolveImageUrl(event.image_url) ?? undefined} alt="" className="h-48 w-full object-cover" />}
               <div className="p-5">
                 <h2 className="text-xl font-semibold">{event.title}</h2>
                 <p className="mt-2 text-sm text-zinc-400">

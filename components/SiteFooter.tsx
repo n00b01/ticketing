@@ -17,7 +17,15 @@ export default function SiteFooter() {
         </div>
       </div>
       <p className="border-t border-zinc-800 py-4 text-center text-xs text-zinc-500">
-        © 2026 {SITE.name}. All rights reserved.
+        © 2026 CrownHub | Engineered by{" "}
+        <a
+          href="https://github.com/n00b01"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-zinc-300 transition hover:text-[#f0d58f]"
+        >
+          N00b01
+        </a>
       </p>
     </footer>
   );

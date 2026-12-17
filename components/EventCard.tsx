@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { resolveImageUrl } from "@/lib/resolve-image-url";
 
 export type EventCardData = {
   id: string;
@@ -19,7 +20,7 @@ export default function EventCard({ e }: { e: EventCardData }) {
     <article className="group overflow-hidden rounded-3xl border border-white/10 bg-zinc-900/95 shadow-[0_18px_50px_rgb(0_0_0_/_18%)] transition duration-300 hover:-translate-y-1 hover:border-[#d8b66a]/50 hover:shadow-[0_24px_60px_rgb(216_182_106_/_12%)]">
       <div className={`${e.image_url ? "aspect-[3/4]" : "h-48"} w-full overflow-hidden bg-zinc-950`}>
         {e.image_url && (
-          <img src={e.image_url} alt={e.title} className="h-full w-full object-contain" />
+          <img src={resolveImageUrl(e.image_url) ?? undefined} alt={e.title} className="h-full w-full object-contain" />
         )}
       </div>
       <div className="space-y-2 p-4">

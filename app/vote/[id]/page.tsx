@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { resolveImageUrl } from "@/lib/resolve-image-url";
 import CheckoutButton from "@/components/CheckoutButton";
 import Countdown from "@/components/Countdown";
 
@@ -148,7 +149,7 @@ async function VoteView({ params, searchParams }: { params: Params; searchParams
               <article key={c.id} className="overflow-hidden rounded-2xl bg-zinc-900">
                 <div className="relative aspect-square w-full bg-zinc-800">
                   {c.photo_url ? (
-                    <img src={c.photo_url} alt={c.name} className="h-full w-full object-cover" />
+                    <img src={resolveImageUrl(c.photo_url) ?? undefined} alt={c.name} className="h-full w-full object-cover" />
                   ) : (
                     <div className="flex h-full items-center justify-center text-5xl font-bold text-zinc-600">
                       {c.name.charAt(0)}

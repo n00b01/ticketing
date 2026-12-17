@@ -5,7 +5,7 @@ import { SITE } from "@/lib/site";
 const links = [
   { href: "/events", label: "Events" },
   { href: "/tickets", label: "Tickets" },
-  { href: "/vote", label: "Voting" },
+  { href: "/vote", label: "Contestants" },
   { href: "/my-tickets", label: "My Tickets" },
 ];
 

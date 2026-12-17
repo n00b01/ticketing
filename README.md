@@ -8,7 +8,8 @@ CrownHub is a platform for pageant and festival events. It covers event discover
 
 ## Features
 
-- Public event discovery with Events, Tickets, Voting, and My Tickets pages
+- Public event discovery with Events, Tickets, Contestants, and My Tickets pages
+- Homepage leaderboard showing the leading contestant in each category, ranked by votes
 - Contestant registration from each event page
 - M-Pesa (Daraja STK Push) payments for tickets and votes
 - QR tickets with private recovery codes
